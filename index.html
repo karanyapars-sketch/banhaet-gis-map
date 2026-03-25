@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบพิกัดหมู่บ้าน อำเภอบ้านแฮด</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body { font-family: 'Sarabun', sans-serif; margin: 0; background-color: #f4f7f6; }
+        .header { background: linear-gradient(135deg, #1b5e20 0%, #388e3c 100%); color: white; padding: 20px; text-align: center; }
+        .container { padding: 20px; max-width: 1200px; margin: auto; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 15px; border-radius: 10px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-top: 4px solid #2e7d32; }
+        .stat-card h3 { margin: 0; font-size: 14px; color: #666; }
+        .stat-card p { margin: 5px 0 0; font-size: 20px; font-weight: bold; color: #2e7d32; }
+        #map { height: 600px; width: 100%; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .btn-nav { display: block; margin-top: 10px; padding: 10px; background-color: #1a73e8; color: white !important; text-decoration: none; border-radius: 5px; text-align: center; font-weight: bold; font-size: 13px; }
+        .btn-nav:hover { background-color: #1557b0; }
+        .legend { background: white; padding: 10px; line-height: 20px; border-radius: 5px; box-shadow: 0 0 10px rgba(0,0,0,0.1); font-size: 12px; }
+        .legend i { width: 12px; height: 12px; float: left; margin-right: 8px; margin-top: 4px; border-radius: 50%; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h2>ระบบข้อมูลพิกัด 46 หมู่บ้าน อำเภอบ้านแฮด</h2>
+    <p>จังหวัดขอนแก่น</p>
+</div>
+
+<div class="container">
+    <div class="stats-grid">
+        <div class="stat-card"><h3>อำเภอ</h3><p>บ้านแฮด</p></div>
+        <div class="stat-card"><h3>จำนวนตำบล</h3><p>4 ตำบล</p></div>
+        <div class="stat-card"><h3>จำนวนหมู่บ้าน</h3><p>46 หมู่บ้าน</p></div>
+        <div class="stat-card"><h3>อัปเดตล่าสุด</h3><p>25/03/2026</p></div>
+    </div>
+    <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // ไอคอนแยกสีตามตำบล
+    const icons = {
+        "บ้านแฮด": new L.Icon({ iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png', shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png', iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41] }),
+        "โคกสำราญ": new L.Icon({ iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-orange.png', shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png', iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41] }),
+        "โนนสมบูรณ์": new L.Icon({ iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-violet.png', shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png', iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41] }),
+        "หนองแซง": new L.Icon({ iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png', shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png', iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41] })
+    };
+
+    const villageData = [
+        {"sub":"บ้านแฮด","name":"แฮด","lat":16.197947,"lng":102.762499}, {"sub":"บ้านแฮด","name":"แฮด","lat":16.195298,"lng":102.747924}, {"sub":"บ้านแฮด","name":"หนองโง้ง","lat":16.189210,"lng":102.749830}, {"sub":"บ้านแฮด","name":"หนองไฮ","lat":16.210760,"lng":102.757169}, {"sub":"บ้านแฮด","name":"ขามเปี้ย","lat":16.220499,"lng":102.753355}, {"sub":"บ้านแฮด","name":"โนนกล้วยหอม","lat":16.218285,"lng":102.758530}, {"sub":"บ้านแฮด","name":"โนนสวรรค์","lat":16.210475,"lng":102.767848}, {"sub":"บ้านแฮด","name":"วังหว้า","lat":16.218532,"lng":102.800106}, {"sub":"บ้านแฮด","name":"ขามเปี้ย","lat":16.222438,"lng":102.757982}, {"sub":"บ้านแฮด","name":"หนองโง้ง","lat":16.183065,"lng":102.759389}, {"sub":"บ้านแฮด","name":"วังหว้า","lat":16.217941,"lng":102.801172},
+        {"sub":"โคกสำราญ","name":"โคกสำราญ","lat":16.178850,"lng":102.698133}, {"sub":"โคกสำราญ","name":"หนองมะเขือ","lat":16.194200,"lng":102.715564}, {"sub":"โคกสำราญ","name":"หนองเกี่ยว","lat":16.160018,"lng":102.727383}, {"sub":"โคกสำราญ","name":"เล็บเงือก","lat":16.207043,"lng":102.701962}, {"sub":"โคกสำราญ","name":"ดอนปอแดง","lat":16.158994,"lng":102.707139}, {"sub":"โคกสำราญ","name":"ดง","lat":16.175159,"lng":102.727745}, {"sub":"โคกสำราญ","name":"ป่าแดง","lat":16.208564,"lng":102.672511}, {"sub":"โคกสำราญ","name":"หนองหัวช้าง","lat":16.146307,"lng":102.711176}, {"sub":"โคกสำราญ","name":"ป่าม่วง","lat":16.235181,"lng":102.691054}, {"sub":"โคกสำราญ","name":"โนนพันชาด","lat":16.221853,"lng":102.714060}, {"sub":"โคกสำราญ","name":"โคกสำราญ","lat":16.178978,"lng":102.700672}, {"sub":"โคกสำราญ","name":"ทางพาดปอแดง","lat":16.146586,"lng":102.748158}, {"sub":"โคกสำราญ","name":"แจ้งกระนวน","lat":16.217711,"lng":102.672594}, {"sub":"โคกสำราญ","name":"โคกสำราญ","lat":16.177840,"lng":102.699605}, {"sub":"โคกสำราญ","name":"ดง","lat":16.173650,"lng":102.726779}, {"sub":"โคกสำราญ","name":"ดอนปอแดง","lat":16.161684,"lng":102.727383},
+        {"sub":"โนนสมบูรณ์","name":"โนนสมบูรณ์","lat":16.271962,"lng":102.778905}, {"sub":"โนนสมบูรณ์","name":"หนองขาม","lat":16.276843,"lng":102.772883}, {"sub":"โนนสมบูรณ์","name":"หนองเม็ก","lat":16.272071,"lng":102.792136}, {"sub":"โนนสมบูรณ์","name":"หนองกระนวน","lat":16.267952,"lng":102.810905}, {"sub":"โนนสมบูรณ์","name":"หนองผักตบ","lat":16.235616,"lng":102.745059}, {"sub":"โนนสมบูรณ์","name":"โนนสมบูรณ์","lat":16.251747,"lng":102.776842}, {"sub":"โนนสมบูรณ์","name":"ศรีสำราญ","lat":16.244361,"lng":102.772409}, {"sub":"โนนสมบูรณ์","name":"โนนทัน","lat":16.256389,"lng":102.826366}, {"sub":"โนนสมบูรณ์","name":"โนนสวรรค์","lat":16.268613,"lng":102.782919}, {"sub":"โนนสมบูรณ์","name":"โนนสมบูรณ์","lat":16.246931,"lng":102.756121}, {"sub":"โนนสมบูรณ์","name":"โนนสมบูรณ์","lat":16.253780,"lng":102.761049}, {"sub":"โนนสมบูรณ์","name":"หนองขาม","lat":16.279614,"lng":102.773202},
+        {"sub":"หนองแซง","name":"หนองแซง","lat":16.168050,"lng":102.790469}, {"sub":"หนองแซง","name":"ขามป้อม","lat":16.154987,"lng":102.799595}, {"sub":"หนองแซง","name":"หนองเต่า","lat":16.176984,"lng":102.776833}, {"sub":"หนองแซง","name":"สว่างพัฒนา","lat":16.152391,"lng":102.754654}, {"sub":"หนองแซง","name":"ห้วยม่วง","lat":16.187030,"lng":102.824520}, {"sub":"หนองแซง","name":"ขอนสัก","lat":16.164780,"lng":102.848872}, {"sub":"หนองแซง","name":"หนองแซง","lat":16.169092,"lng":102.792813}
+    ];
+
+    var map = L.map('map').setView([16.1979, 102.75], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+    villageData.forEach(v => {
+        // สร้าง Link สำหรับ Google Maps
+        const googleUrl = `https://www.google.com/maps?q=${v.lat},${v.lng}`;
+        L.marker([v.lat, v.lng], { icon: icons[v.sub] || icons["หนองแซง"] })
+            .addTo(map)
+            .bindPopup(`
+                <b>บ้าน${v.name}</b><br>ต.${v.sub}<br>
+                <a href="${googleUrl}" target="_blank" class="btn-nav">🚗 นำทางด้วย Google Maps</a>
+            `);
+    });
+
+    // เพิ่มคำอธิบายสี
+    var legend = L.control({position: 'bottomright'});
+    legend.onAdd = function() {
+        var div = L.DomUtil.create('div', 'legend');
+        div.innerHTML = '<b>ตำบล</b><br>' +
+            '<i style="background:#2aad27"></i> บ้านแฮด<br>' +
+            '<i style="background:#cb8427"></i> โคกสำราญ<br>' +
+            '<i style="background:#9c2bc1"></i> โนนสมบูรณ์<br>' +
+            '<i style="background:#2a81cb"></i> หนองแซง';
+        return div;
+    };
+    legend.addTo(map);
+</script>
+</body>
+</html>
